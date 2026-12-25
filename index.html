@@ -41,7 +41,7 @@ header .add{min-height:40px;padding:0 15px;border-radius:20px;background:#f1efec
 #reel canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab}
 #reel canvas:active{cursor:grabbing}
 .start{position:absolute;left:0;right:0;bottom:0;height:31%;padding:0 24px clamp(18px,4vh,40px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(14px,2.6vh,28px);text-align:center;pointer-events:none}
-.start>*{margin:0}#intro{max-width:46ch;font-size:clamp(16px,1.35vw,18px);color:#d6d3cf;text-wrap:balance}
+.start>*{margin:0}#msg{pointer-events:auto;min-height:56px;padding:0 26px;font-size:17px;box-shadow:0 0 34px #fff3d93d}#msg[hidden],.gift #msg{display:none}.xmas .start{height:auto;min-height:31%;gap:clamp(10px,1.8vh,18px)}.xmas .ways .plus{background:var(--glass);color:var(--ink);border-color:var(--line)}.xmas .ways .plus:hover{background:#ffffff33;box-shadow:none}#intro{max-width:46ch;font-size:clamp(16px,1.35vw,18px);color:#d6d3cf;text-wrap:balance}
 #name{min-height:1.5em;color:var(--grey)}.rolling #intro,body:not(.rolling) #name,.rolling #roll{display:none}
 .ways{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;pointer-events:auto}
 .big{min-height:50px;padding:0 22px;display:inline-flex;align-items:center;justify-content:center;gap:11px;border:.5px solid var(--line);border-radius:25px;background:var(--glass);color:var(--ink);font-size:16px;white-space:nowrap;transition:background .2s,box-shadow .2s}
@@ -129,7 +129,8 @@ form{display:grid;gap:12px}label{display:grid;gap:4px;color:var(--grey);font-siz
   .stage{height:58vh;height:58dvh;padding:62px 0 74px}.side{border:0;overflow:visible;padding-top:8px}
 }
 @media(max-width:1040px){header .add{white-space:nowrap}}
-@media(max-width:560px){header nav a[href],header .add span{display:none}
+.big svg{flex:none}@media(max-height:680px){.xmas:not(.gift) #intro{display:none}}
+@media(max-width:560px){#msg{width:100%;max-width:360px;padding:0 12px}.xmas .start{min-height:46%}header nav a[href],header .add span{display:none}
   .start{height:46%;justify-content:flex-end;padding:0 18px 22px}.ways{width:100%;max-width:360px;display:grid;grid-template-columns:1fr 1fr}.big{padding:0 10px}.rolling .ways{grid-template-columns:1fr}}
 
 /* stories: rolls of film */
@@ -240,6 +241,7 @@ body[data-page] header::before{opacity:1}
     <div class="start">
       <p id="intro">Our family photos, all in one place. Watch the film, look through the years, and add your own whenever you like.</p>
       <div id="name" aria-live="polite"></div>
+      <button id="msg" class="big plus" hidden><svg width="11" height="13" fill="currentColor"><path d="M0 0v13l11-6.500z"/></svg><span></span></button>
       <div class="ways">
         <button id="roll" class="big"><svg width="11" height="13" fill="currentColor"><path d="M0 0v13l11-6.500z"/></svg>Roll the film</button>
         <a id="down" class="big" href="#album">Browse the album</a>
@@ -541,18 +543,24 @@ function pages(){const m=/^#(stories|make|about)(?:-(.+))?$/.exec(location.hash)
 let WELCOME=null,gift=null;const hi=$('#hello'),WK='bardwell-memories-hello',forced=/[?&]christmas\b/.test(location.search);
 const watched=()=>{try{return localStorage.getItem(WK)===WELCOME.video}catch{return false}},mark=()=>{try{localStorage.setItem(WK,WELCOME.video)}catch{}};
 async function film(){const n=[WELCOME.video,...(WELCOME.poster?[WELCOME.poster]:[])],l=await S.films(n);if(!l[WELCOME.video])throw Error('no film');return h('video',{src:l[WELCOME.video],poster:l[WELCOME.poster],playsinline:true,preload:'auto','aria-label':WELCOME.title})}
-async function aboutPage(){const a=$('#about'),w=WELCOME;a.replaceChildren(h('a',{class:'lone',href:'#reel'},'Back'),h('h2',{class:'swash'},'About Bardwell Memories'),h('div',{class:'abouts'},h('div',{},...(w?.about||[]).map(t=>h('p',{},t)),w?.credit?h('p',{class:'none'},w.credit):null),
-    w?.video?h('button',{class:'msg',onclick:()=>greet()},h('span',{class:'soft'}),h('b',{class:'swash'},w.title),h('small',{},w.length||'Watch the video')):null));
+let spare=null; // the message, ready so that one tap plays it
+const ready2=async()=>{try{spare=await film();spare.preload='none'}catch(e){console.warn(e)}},again=()=>{const v=spare;spare=null;greet(v,false);ready2()};
+const season=()=>forced||Date.now()<Date.parse(WELCOME?.until||0);
+// through Christmas the message has its own button at the top of the opening screen
+function msgButton(){const on=!!WELCOME?.video&&season();$('#msg').hidden=!on;document.body.classList.toggle('xmas',on);$('#msg span').textContent=WELCOME?.button||WELCOME?.title||'';if(WELCOME?.video&&!spare)ready2()}
+$('#msg').onclick=again;
+async function aboutPage(){msgButton();const a=$('#about'),w=WELCOME;a.replaceChildren(h('a',{class:'lone',href:'#reel'},'Back'),h('h2',{class:'swash'},'About Bardwell Memories'),h('div',{class:'abouts'},h('div',{},...(w?.about||[]).map(t=>h('p',{},t)),w?.credit?h('p',{class:'none'},w.credit):null),
+    w?.video?h('button',{class:'msg',onclick:again},h('span',{class:'soft'}),h('b',{class:'swash'},w.title),h('small',{},w.length||'Watch the video')):null));
   if(w?.poster)try{const l=await S.films([w.poster]);if(l[w.poster])a.querySelector('.msg .soft').append(h('img',{src:l[w.poster],alt:''}),h('i',{'aria-hidden':'true'}))}catch{}}
 // Christmas: the opening screen has one thing to press. The film rolls, the title comes up, and the message follows.
-async function wrap(){if(!WELCOME?.video||!(forced||!watched()&&Date.now()<Date.parse(WELCOME.until||0))||!/^(#reel)?$/.test(location.hash))return;
+async function wrap(){if(!WELCOME?.video||!(forced||!watched()&&season())||!/^(#reel)?$/.test(location.hash))return;
   try{gift=await film()}catch(e){console.warn(e);return}
   document.body.classList.add('gift');$('#intro').textContent=WELCOME.hello||'Merry Christmas.';$('#roll').lastChild.textContent='Open your gift';scrollTo({top:0,behavior:'instant'});document.documentElement.classList.add('locked')}
-function unwrap(){if(!gift)return;const v=gift;gift=null;v.removeAttribute('poster');v.play().catch(()=>{});v.pause();document.body.classList.add('opening');setTimeout(()=>greet(v),2000)}
-async function greet(ready){let v=ready;try{v??=await film()}catch(e){trouble(e);return}
-  const first=!!ready,back2=document.activeElement,play2=h('button',{class:'bigplay','aria-label':'Play the message'}),end=h('div',{class:'after'}),skip=h('button',{class:'link',onclick:()=>bye()},first?'Skip':'Close');play2.innerHTML='<svg width="30" height="34" viewBox="0 0 11 13" fill="currentColor"><path d="M0 0v13l11-6.5z"/></svg>';
+function unwrap(){if(!gift)return;const v=gift;gift=null;v.removeAttribute('poster');v.play().catch(()=>{});v.pause();document.body.classList.add('opening');setTimeout(()=>greet(v,true),2000)}
+async function greet(ready,first){let v=ready;try{v??=await film()}catch(e){trouble(e);return}
+  const back2=document.activeElement,play2=h('button',{class:'bigplay','aria-label':'Play the message'}),end=h('div',{class:'after'}),skip=h('button',{class:'link',onclick:()=>bye()},first?'Skip':'Close');play2.innerHTML='<svg width="30" height="34" viewBox="0 0 11 13" fill="currentColor"><path d="M0 0v13l11-6.5z"/></svg>';
   const bye=to=>{v.pause();mark();hi.hidden=true;hi.replaceChildren();hi.className='';talking=false;$('#page').inert=false;document.documentElement.classList.remove('locked');
-      if(first){document.body.classList.remove('gift','opening');$('#intro').textContent=INTRO;$('#roll').lastChild.textContent='Roll the film';goIn();location.hash='';location.hash='album'}else back2?.focus?.({preventScroll:true});level()},
+      if(first){document.body.classList.remove('gift','opening');$('#intro').textContent=INTRO;$('#roll').lastChild.textContent='Roll the film';if(v.ended){goIn();location.hash='';location.hash='album'}else{location.hash='reel';scrollTo({top:0,behavior:'instant'});msgButton();$('#msg').focus({preventScroll:true})}}else back2?.focus?.({preventScroll:true});level()},
     go=()=>{hi.classList.remove('done');v.volume=Math.min(1,loudness());v.play().then(()=>hi.classList.add('on')).catch(()=>hi.classList.remove('on'))};
   play2.onclick=go;v.onclick=()=>v.paused?go():v.pause();v.onplay=()=>{hi.classList.add('on');talking=true;level()};v.onpause=()=>{hi.classList.remove('on')};
   v.onended=()=>{mark();talking=false;level();hi.classList.remove('on');hi.classList.add('done');end.querySelector('.plus').focus({preventScroll:true})};
