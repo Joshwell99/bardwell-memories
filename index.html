@@ -541,7 +541,8 @@ function pages(){const m=/^#(stories|make|about)(?:-(.+))?$/.exec(location.hash)
 
 /* ---------- the message: opens the album on Christmas, then lives in About ---------- */
 let WELCOME=null,gift=null;const hi=$('#hello'),WK='bardwell-memories-hello',forced=/[?&]christmas\b/.test(location.search);
-const watched=()=>{try{return localStorage.getItem(WK)===WELCOME.video}catch{return false}},mark=()=>{try{localStorage.setItem(WK,WELCOME.video)}catch{}};
+// on Christmas every visit opens with it; a refresh in the same window doesn't start it over
+const watched=()=>{try{return sessionStorage.getItem(WK)===WELCOME.video}catch{return false}},mark=()=>{try{sessionStorage.setItem(WK,WELCOME.video)}catch{}};
 async function film(){const n=[WELCOME.video,...(WELCOME.poster?[WELCOME.poster]:[])],l=await S.films(n);if(!l[WELCOME.video])throw Error('no film');return h('video',{src:l[WELCOME.video],poster:l[WELCOME.poster],playsinline:true,preload:'auto','aria-label':WELCOME.title})}
 let spare=null; // the message, ready so that one tap plays it
 const ready2=async()=>{try{spare=await film();spare.preload='none'}catch(e){console.warn(e)}},again=()=>{const v=spare;spare=null;greet(v,false);ready2()};
@@ -553,10 +554,10 @@ async function aboutPage(){msgButton();const a=$('#about'),w=WELCOME;a.replaceCh
     w?.video?h('button',{class:'msg',onclick:again},h('span',{class:'soft'}),h('b',{class:'swash'},w.title),h('small',{},w.length||'Watch the video')):null));
   if(w?.poster)try{const l=await S.films([w.poster]);if(l[w.poster])a.querySelector('.msg .soft').append(h('img',{src:l[w.poster],alt:''}),h('i',{'aria-hidden':'true'}))}catch{}}
 // Christmas: the opening screen has one thing to press. The film rolls, the title comes up, and the message follows.
-async function wrap(){if(!WELCOME?.video||!(forced||!watched()&&season())||!/^(#reel)?$/.test(location.hash))return;
+async function wrap(){if(!WELCOME?.video||!(forced||!watched()&&season())||/^#(photo|story|make)-/.test(location.hash))return;
   try{gift=await film()}catch(e){console.warn(e);return}
-  document.body.classList.add('gift');$('#intro').textContent=WELCOME.hello||'Merry Christmas.';$('#roll').lastChild.textContent='Open your gift';scrollTo({top:0,behavior:'instant'});document.documentElement.classList.add('locked')}
-function unwrap(){if(!gift)return;const v=gift;gift=null;v.removeAttribute('poster');v.play().catch(()=>{});v.pause();document.body.classList.add('opening');setTimeout(()=>greet(v,true),2000)}
+  if(location.hash){history.replaceState(null,'',location.pathname+location.search);pages()}document.body.classList.add('gift');$('#intro').textContent=WELCOME.hello||'Merry Christmas.';$('#roll').lastChild.textContent='Open your gift';scrollTo({top:0,behavior:'instant'});document.documentElement.classList.add('locked')}
+function unwrap(){if(!gift)return;const v=gift;gift=null;v.removeAttribute('poster');v.play().catch(()=>{});v.pause();document.body.classList.add('opening');setTimeout(()=>greet(v,true),calm?2000:4000)}
 async function greet(ready,first){let v=ready;try{v??=await film()}catch(e){trouble(e);return}
   const back2=document.activeElement,play2=h('button',{class:'bigplay','aria-label':'Play the message'}),end=h('div',{class:'after'}),skip=h('button',{class:'link',onclick:()=>bye()},first?'Skip':'Close');play2.innerHTML='<svg width="30" height="34" viewBox="0 0 11 13" fill="currentColor"><path d="M0 0v13l11-6.5z"/></svg>';
   const bye=to=>{v.pause();mark();hi.hidden=true;hi.replaceChildren();hi.className='';talking=false;$('#page').inert=false;document.documentElement.classList.remove('locked');
@@ -864,8 +865,8 @@ function loop(t){requestAnimationFrame(loop);if(!seen||cur||document.hidden)retu
   const f=frames[mod(Math.round(pos),frames.length)],s=!rolling||t-startAt<spin*1000&&!calm?'':f.p?[full(f.p).description.replace(/\.$/,''),full(f.p).date.slice(0,4)+(unsure(f.p).includes('date')?'?':'')].filter(Boolean).join(', '):f.name;
   if(s!==shown){shown=s;$('#name').textContent=s}
 }
-let spin=2.7; // seconds the reel takes to settle; quicker when a gift is waiting
-function roll(){if(rolling)return;spin=gift?.9:2.7;unwrap();rolling=true;document.body.classList.add('rolling');startAt=touched=performance.now();if(!hush)sound(true)}
+let spin=2.7; // seconds the reel takes to settle; a touch quicker when a gift is waiting
+function roll(){if(rolling)return;spin=gift?2.4:2.7;unwrap();rolling=true;document.body.classList.add('rolling');startAt=touched=performance.now();if(!hush)sound(true)}
 const slide=d=>{if(!rolling)return roll();want=Math.round(want)+d;touched=performance.now()};
 $('#roll').onclick=roll;$('#down').onclick=goIn;document.querySelectorAll('header nav a').forEach(a=>a.onclick=goIn);
 cv.onpointerdown=e=>{hold={x:e.clientX,p:pos,far:0};cv.setPointerCapture(e.pointerId)};
