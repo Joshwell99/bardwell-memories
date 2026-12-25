@@ -295,8 +295,7 @@ const h=(tag,props={},...kids)=>{const e=document.createElement(tag);
   e.append(...kids.flat().filter(k=>k!=null));return e};
 const icon=d=>{const t=document.createElement('template');t.innerHTML=`<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="${d}"/></svg>`;return t.content.firstChild};
 
-// Stand-in frames, shown only while photos.js is empty
-const SAMPLES=[['sample-1','film/ornaments.jpg','1994-12-25','Christmas ornaments'],['sample-2','film/dice.jpg','2003-07-04','Dice and play money'],['sample-3','film/table.jpg','2026-12-25','The album on the marble table']].map(([id,src,date,description])=>({id,src,date,description,sample:true}));
+const SAMPLES=[]; // an album with nothing in it yet
 const RAW=window.ALBUM_PHOTOS||[];let PHOTOS=SAMPLES;
 const real=()=>PHOTOS!==SAMPLES;
 
@@ -543,7 +542,7 @@ function pages(){const m=/^#(stories|make|about)(?:-(.+))?$/.exec(location.hash)
 let WELCOME=null,gift=null;const hi=$('#hello'),WK='bardwell-memories-hello',forced=/[?&]christmas\b/.test(location.search);
 // on Christmas every visit opens with it; a refresh in the same window doesn't start it over
 const watched=()=>{try{return sessionStorage.getItem(WK)===WELCOME.video}catch{return false}},mark=()=>{try{sessionStorage.setItem(WK,WELCOME.video)}catch{}};
-async function film(){const n=[WELCOME.video,...(WELCOME.poster?[WELCOME.poster]:[])],l=await S.films(n);if(!l[WELCOME.video])throw Error('no film');return h('video',{src:l[WELCOME.video],poster:l[WELCOME.poster],playsinline:true,preload:'auto','aria-label':WELCOME.title})}
+async function film(){const n=[WELCOME.video,WELCOME.before,WELCOME.poster].filter(Boolean),l=await S.films(n),src=l[WELCOME.video]||l[WELCOME.before];if(!src)throw Error('no film');return h('video',{src,poster:l[WELCOME.poster],playsinline:true,preload:'auto','aria-label':WELCOME.title})}
 let spare=null; // the message, ready so that one tap plays it
 const ready2=async()=>{try{spare=await film();spare.preload='none'}catch(e){console.warn(e)}},again=()=>{const v=spare;spare=null;greet(v,false);ready2()};
 const season=()=>forced||Date.now()<Date.parse(WELCOME?.until||0);
@@ -554,9 +553,10 @@ async function aboutPage(){msgButton();const a=$('#about'),w=WELCOME;a.replaceCh
     w?.video?h('button',{class:'msg',onclick:again},h('span',{class:'soft'}),h('b',{class:'swash'},w.title),h('small',{},w.length||'Watch the video')):null));
   if(w?.poster)try{const l=await S.films([w.poster]);if(l[w.poster])a.querySelector('.msg .soft').append(h('img',{src:l[w.poster],alt:''}),h('i',{'aria-hidden':'true'}))}catch{}}
 // Christmas: the opening screen has one thing to press. The film rolls, the title comes up, and the message follows.
+// gets the film ready while the door is still shut, so the ordinary opening screen never flashes up first
 async function wrap(){if(!WELCOME?.video||!(forced||!watched()&&season())||/^#(photo|story|make)-/.test(location.hash))return;
   try{gift=await film()}catch(e){console.warn(e);return}
-  if(location.hash){history.replaceState(null,'',location.pathname+location.search);pages()}document.body.classList.add('gift');$('#intro').textContent=WELCOME.hello||'Merry Christmas.';$('#roll').lastChild.textContent='Open your gift';scrollTo({top:0,behavior:'instant'});document.documentElement.classList.add('locked')}
+  return()=>{if(location.hash){history.replaceState(null,'',location.pathname+location.search);pages()}document.body.classList.add('gift');$('#intro').textContent=WELCOME.hello||'Merry Christmas.';$('#roll').lastChild.textContent='Open your gift';scrollTo({top:0,behavior:'instant'});document.documentElement.classList.add('locked')}}
 function unwrap(){if(!gift)return;const v=gift;gift=null;v.removeAttribute('poster');v.play().catch(()=>{});v.pause();document.body.classList.add('opening');setTimeout(()=>greet(v,true),calm?2000:4000)}
 async function greet(ready,first){let v=ready;try{v??=await film()}catch(e){trouble(e);return}
   const back2=document.activeElement,play2=h('button',{class:'bigplay','aria-label':'Play the message'}),end=h('div',{class:'after'}),skip=h('button',{class:'link',onclick:()=>bye()},first?'Skip':'Close');play2.innerHTML='<svg width="30" height="34" viewBox="0 0 11 13" fill="currentColor"><path d="M0 0v13l11-6.5z"/></svg>';
@@ -729,7 +729,8 @@ async function enter(){if(opening)return;opening=true;try{
   for(const id in waiting)bring(id,waiting[id].base,waiting[id].mine);
   if(!moved){if(old?.photos)for(const id in old.photos)bring(id,undefined,slim(old.photos[id]));}
   live=true;moved=true;mind();send();
-  door.hidden=true;$('#page').inert=false;box.inert=false;document.documentElement.classList.remove('locked');album();if(cur){cur=null}pages();route();storyRoute();await wrap()}finally{opening=false}}
+  const plan=await wrap();
+  door.hidden=true;$('#page').inert=false;box.inert=false;document.documentElement.classList.remove('locked');album();if(cur){cur=null}pages();route();storyRoute();plan?.()}finally{opening=false}}
 $('#leave').onclick=async()=>{await send();if(Object.keys(waiting).length&&!confirm('Some changes haven\u2019t been saved for everyone yet. Lock anyway?'))return;S.leave();location.hash='';location.reload()};
 
 /* ---------- adding photos ---------- */
@@ -821,8 +822,8 @@ document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspe
 /* ---------- the reel ---------- */
 const cv=$('#reel canvas'),x=cv.getContext('2d'),tiny=document.createElement('canvas'),tx=tiny.getContext('2d');
 let frames=[];
-function setFrames(){const l=sorted().filter(p=>p.src!=='film/table.jpg'),n=Math.min(24,l.length); // up to 24 photos, spread across the years
-  const old=frames;frames=[{title:true,name:''},{src:'film/table.jpg',name:'Open the album',go:()=>{goIn();location.hash='';location.hash='album'}},...Array.from({length:n},(_,i)=>l[Math.floor(i*l.length/n)]).map(p=>({src:p.src,p}))];
+function setFrames(){const l=sorted(),n=Math.min(24,l.length); // up to 24 photos, spread across the years
+  const old=frames;frames=[{title:true,name:''},...Array.from({length:n},(_,i)=>l[Math.floor(i*l.length/n)]).map(p=>({src:p.src,p}))];
   frames.forEach(f=>{const o=old.find(o=>o.src===f.src&&o.title===f.title);if(o){f.c=o.c;f.img=o.img;return}
     if(fw)tile(f);if(f.src){f.img=new Image();f.img.onload=()=>{if(fw){tile(f);draw()}};f.img.src=f.src}});if(fw)draw()}
 let W,H,fw,fh,pitch,pos=0,want=0,lamp=0,rolling=false,startAt=0,touched=0,seen=true,hold=null;
@@ -873,7 +874,7 @@ cv.onpointerdown=e=>{hold={x:e.clientX,p:pos,far:0};cv.setPointerCapture(e.point
 cv.onpointermove=e=>{if(!hold||!rolling)return;const d=e.clientX-hold.x;hold.far=Math.max(hold.far,Math.abs(d));pos=hold.p-d*(W/cv.clientWidth)/pitch};
 cv.onpointerup=e=>{if(!hold)return;const o=hold,d=e.clientX-o.x;hold=null;touched=performance.now();if(!rolling)return roll();
   if(o.far<8){const u=e.offsetX/cv.clientWidth,half=fw/2/W;if(u<.5-half)return slide(-1);if(u>.5+half)return slide(1);
-    const f=frames[mod(Math.round(pos),frames.length)];f.p?open(f.p.id):f.go?f.go():slide(1);return}
+    const f=frames[mod(Math.round(pos),frames.length)];f.p?open(f.p.id):slide(1);return}
   want=Math.round(o.p)+(Math.abs(d)>45?(d<0?Math.max(1,Math.round(pos-o.p)):Math.min(-1,Math.round(pos-o.p))):0)};
 cv.onpointercancel=()=>{hold=null;want=Math.round(pos)};
 new IntersectionObserver(e=>seen=e[0].isIntersecting).observe(cv);
