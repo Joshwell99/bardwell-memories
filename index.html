@@ -183,7 +183,7 @@ body[data-page] header::before{opacity:1}
 .frame{display:grid;grid-template-columns:150px 1fr auto;gap:16px;align-items:center;padding:12px;border-radius:7px;background:#0a0a0ad9}.thumb{aspect-ratio:4/3;border-radius:4px;overflow:hidden}.thumb img{width:100%;height:100%;object-fit:cover;object-position:50% 32%;display:block}.words{display:grid;place-content:center;background:#f3ede0;color:#161311;font-size:25px}
 .t-silver.board .thumb img{filter:grayscale(1)}.ops{display:flex;gap:6px}.ops .round{width:42px;height:42px}.plusrow{display:block;width:100%;min-height:38px;color:var(--edge);opacity:.75;font-size:14px}.plusrow:hover{opacity:1;text-decoration:underline}
 .mwho{max-width:340px;margin-top:22px}
-#hello{position:fixed;inset:0;z-index:48;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px 14px max(10px,env(safe-area-inset-bottom));background:#040404}#hello[hidden]{display:none}#hello.first{animation:rise 1.1s both}@keyframes rise{from{opacity:0}}
+#hello{position:fixed;inset:0;z-index:48;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px 14px max(10px,env(safe-area-inset-bottom));background:#040404}#hello[hidden]{display:none}#hello.first{animation:rise .45s both}@keyframes rise{from{opacity:0}}
 .screen2{position:relative;display:grid;place-items:center;min-height:0;max-width:100%}.screen2 video{display:block;max-width:100%;max-height:calc(100vh - 90px);max-height:calc(100dvh - 90px);cursor:pointer;transition:opacity .7s}#hello.done video{opacity:.16}
 .bigplay{position:absolute;width:92px;height:92px;padding-left:7px;border-radius:50%;display:grid;place-items:center;background:#f1efece6;color:#0a0a0a;transition:transform .2s}.bigplay:hover{transform:scale(1.06)}#hello.on .bigplay,#hello.done .bigplay{display:none}
 .after{position:absolute;display:none;justify-items:center;gap:22px;text-align:center}#hello.done .after{display:grid;animation:ask .6s both}.after b{font-weight:400;font-size:clamp(40px,7vw,76px);line-height:1}.ways2{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}#hello .link{color:var(--grey);min-height:44px;text-decoration:none}#hello .link:hover{color:#fff}
@@ -548,7 +548,7 @@ async function aboutPage(){const a=$('#about'),w=WELCOME;a.replaceChildren(h('a'
 async function wrap(){if(!WELCOME?.video||!(forced||!watched()&&Date.now()<Date.parse(WELCOME.until||0))||!/^(#reel)?$/.test(location.hash))return;
   try{gift=await film()}catch(e){console.warn(e);return}
   document.body.classList.add('gift');$('#intro').textContent=WELCOME.hello||'Merry Christmas.';$('#roll').lastChild.textContent='Open your gift';scrollTo({top:0,behavior:'instant'});document.documentElement.classList.add('locked')}
-function unwrap(){if(!gift)return;const v=gift;gift=null;v.play().catch(()=>{});v.pause();document.body.classList.add('opening');setTimeout(()=>greet(v),calm?1600:5600)}
+function unwrap(){if(!gift)return;const v=gift;gift=null;v.removeAttribute('poster');v.play().catch(()=>{});v.pause();document.body.classList.add('opening');setTimeout(()=>greet(v),2000)}
 async function greet(ready){let v=ready;try{v??=await film()}catch(e){trouble(e);return}
   const first=!!ready,back2=document.activeElement,play2=h('button',{class:'bigplay','aria-label':'Play the message'}),end=h('div',{class:'after'}),skip=h('button',{class:'link',onclick:()=>bye()},first?'Skip':'Close');play2.innerHTML='<svg width="30" height="34" viewBox="0 0 11 13" fill="currentColor"><path d="M0 0v13l11-6.5z"/></svg>';
   const bye=to=>{v.pause();mark();hi.hidden=true;hi.replaceChildren();hi.className='';talking=false;$('#page').inert=false;document.documentElement.classList.remove('locked');
@@ -849,14 +849,15 @@ let last=0,shown=null;
 function loop(t){requestAnimationFrame(loop);if(!seen||cur||document.hidden)return;
   if(rolling){const e=Math.max(0,(t-startAt)/1000);
     lamp=calm?1:e<.12?.5:e<.26?.12:e<.5?.8:e<.62?.45:Math.min(1,.8+e*.1);
-    if(e<2.7&&!calm)pos=-Math.max(6,Math.min(14,frames.length))*Math.pow(1-e/2.7,3);   // the reel spins up and settles on the title
+    if(e<spin&&!calm)pos=-Math.max(6,Math.min(14,frames.length))*Math.pow(1-e/spin,3);   // the reel spins up and settles on the title
     else if(!hold){if(!calm&&t-touched>7000&&t-startAt>8000){want=Math.round(pos)+1;touched=t}pos+=(want-pos)*.085}
   }else lamp+=(.2-lamp)*.05;
   if(t-last<(Math.abs(want-pos)>.002||hold?14:52))return;last=t;draw();
-  const f=frames[mod(Math.round(pos),frames.length)],s=!rolling||t-startAt<2700&&!calm?'':f.p?[full(f.p).description.replace(/\.$/,''),full(f.p).date.slice(0,4)+(unsure(f.p).includes('date')?'?':'')].filter(Boolean).join(', '):f.name;
+  const f=frames[mod(Math.round(pos),frames.length)],s=!rolling||t-startAt<spin*1000&&!calm?'':f.p?[full(f.p).description.replace(/\.$/,''),full(f.p).date.slice(0,4)+(unsure(f.p).includes('date')?'?':'')].filter(Boolean).join(', '):f.name;
   if(s!==shown){shown=s;$('#name').textContent=s}
 }
-function roll(){if(rolling)return;unwrap();rolling=true;document.body.classList.add('rolling');startAt=touched=performance.now();if(!hush)sound(true)}
+let spin=2.7; // seconds the reel takes to settle; quicker when a gift is waiting
+function roll(){if(rolling)return;spin=gift?.9:2.7;unwrap();rolling=true;document.body.classList.add('rolling');startAt=touched=performance.now();if(!hush)sound(true)}
 const slide=d=>{if(!rolling)return roll();want=Math.round(want)+d;touched=performance.now()};
 $('#roll').onclick=roll;$('#down').onclick=goIn;document.querySelectorAll('header nav a').forEach(a=>a.onclick=goIn);
 cv.onpointerdown=e=>{hold={x:e.clientX,p:pos,far:0};cv.setPointerCapture(e.pointerId)};
