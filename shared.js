@@ -24,7 +24,10 @@ return{Shut,
   enter:pin=>token('/functions/v1/open-door',{pin}),
   async ready(){const r=await setup({});if(!r.ok)throw Error('down');return(await r.json()).ready},
   async choose(pin){const r=await setup({pin});if(!r.ok&&r.status!==409)throw Error('down');return r.ok},
-  photos:s=>all('photos',s),people:async()=>(await ok(await call('/rest/v1/settings?select=*&id=eq.people')))[0]?.data||{},notes:s=>all('notes',s),
+  photos:s=>all('photos',s),about:async()=>Object.fromEntries((await ok(await call('/rest/v1/settings?select=*'))).map(r=>[r.id,r.data])),notes:s=>all('notes',s),stories:s=>all('stories',s),
+  async story(id,change){const l=await ok(await call('/rest/v1/stories?id=eq.'+id,json('PATCH',change)));if(!l.length)await ok(await call('/rest/v1/stories',json('POST',{id,...change})))},
+  async films(names){const l=await ok(await call('/storage/v1/object/sign/videos',json('POST',{expiresIn:21600,paths:names})));return Object.fromEntries(names.map((n,i)=>[n,l[i]?.signedURL?URL_+'/storage/v1'+l[i].signedURL:'']))},
+  async addFilm(name,blob){const f=await call('/storage/v1/object/videos/'+name,{method:'POST',headers:{'Content-Type':name.endsWith('.jpg')?'image/jpeg':'video/mp4'},body:blob});if(!f.ok&&!/Duplicate|already exists/i.test(await f.text()))throw Error('upload')},
   // short-lived private links to the pictures, kept for a day so the browser can reuse what it has
   async links(ids){const now=Date.now(),c=get(L,{}),need=ids.filter(i=>!(c[i]?.x>now+36e5));
     for(let k=0;k<need.length;k+=200){const l=await ok(await call('/storage/v1/object/sign/photos',json('POST',{expiresIn:86400,paths:need.slice(k,k+200).map(i=>i+'.jpg')})));l.forEach((e,j)=>{if(e.signedURL)c[need[k+j]]={u:URL_+'/storage/v1'+e.signedURL,x:now+864e5}})}
