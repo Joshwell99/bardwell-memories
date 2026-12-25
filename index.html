@@ -92,7 +92,7 @@ footer{padding:70px var(--gut) 60px;color:var(--dim);display:flex;justify-conten
 .bar{position:absolute;left:0;right:0;bottom:18px;display:flex;justify-content:center;align-items:center;gap:10px;color:var(--grey)}
 .round{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;border:.5px solid var(--line);background:var(--glass);color:#fff}
 .round:hover{background:#ffffff3a}.round:disabled{opacity:.3;cursor:default}
-.more{position:absolute;right:18px;top:18px;min-height:40px;padding:0 15px;border-radius:20px;border:.5px solid var(--line);background:var(--glass)}.more:hover{background:#ffffff33}
+.more2{position:absolute;right:18px;top:18px;display:flex;gap:14px;align-items:center}.more{min-height:40px;padding:0 15px;border-radius:20px;border:.5px solid var(--line);background:var(--glass)}.more:hover{background:#ffffff33}
 .shut{position:absolute;left:var(--gut);top:16px;min-height:44px;color:var(--grey)}.shut:hover{color:#fff}
 .side{overflow:auto;padding:26px clamp(20px,2.4vw,38px) 50px;border-left:.5px solid #ffffff1c;background:#080808cc;scrollbar-width:thin;scrollbar-color:#444 transparent}
 .side h2{margin:6px 0 14px;font-size:clamp(33px,3vw,44px);line-height:1.02}
@@ -131,6 +131,15 @@ form{display:grid;gap:12px}label{display:grid;gap:4px;color:var(--grey);font-siz
 @media(max-width:560px){header nav a,header .add span{display:none}
   .start{height:46%;justify-content:flex-end;padding:0 18px 22px}.ways{width:100%;max-width:360px;display:grid;grid-template-columns:1fr 1fr}.big{padding:0 10px}.ways .plus{grid-column:1/-1}.rolling .ways{grid-template-columns:1fr}}
 
+/* sound */
+.snd{display:flex;align-items:center;gap:5px;min-height:44px;color:var(--ink)}.snd.off{color:var(--grey);text-decoration:line-through;text-decoration-thickness:1px}.snd svg{width:14px;height:14px;transition:transform .2s}.snd[aria-expanded=true] svg{transform:rotate(180deg)}
+#vol{position:fixed;z-index:45;width:230px;padding:14px 16px 16px;display:grid;gap:8px;border-radius:12px;background:#161616f7;border:.5px solid var(--line);box-shadow:0 14px 40px #000}#vol[hidden]{display:none}
+.lv{display:flex;justify-content:space-between;font-size:13px;color:var(--grey)}#vol .solid{width:100%;margin-top:4px}
+#vol input{-webkit-appearance:none;appearance:none;width:100%;height:32px;margin:0;background:none;cursor:pointer}
+#vol input::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,#f1efec var(--v),#ffffff33 var(--v))}
+#vol input::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-9px;border-radius:50%;background:#f1efec;box-shadow:0 0 12px #ffffff55}
+#vol input::-moz-range-track{height:4px;border-radius:2px;background:#ffffff33}#vol input::-moz-range-progress{height:4px;border-radius:2px;background:#f1efec}#vol input::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:#f1efec}
+
 /* the door */
 #gate{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;background:radial-gradient(ellipse 60% 45% at 50% 38%,#26262c,#040404 80%);overflow:auto}#gate[hidden]{display:none}
 #gate h2{margin:0 0 4px;font-size:clamp(44px,7.5vw,92px);filter:drop-shadow(0 0 22px #ffffff38)}#gate p{margin:0;max-width:42ch;font-size:17px;color:#d6d3cf;text-wrap:balance}#gate form{width:min(340px,100%);justify-items:stretch}
@@ -158,7 +167,7 @@ form{display:grid;gap:12px}label{display:grid;gap:4px;color:var(--grey);font-siz
 <div class="air" aria-hidden="true"></div>
 <div id="page">
 <header>
-  <nav><button id="sound" aria-pressed="false">Sound off</button></nav>
+  <nav><button id="sound" class="snd off" data-sound aria-haspopup="true" aria-expanded="false">Sound<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 6l4 4 4-4"/></svg></button></nav>
   <a class="logo swash" href="#reel" aria-label="Bardwell Memories, back to the reel"><span>Bardwell</span><span>Memories</span></a>
   <nav><a href="#album">Search</a><a href="#years">Years</a><button class="add" data-add aria-label="Add photos">Add<span>&nbsp;photos</span></button></nav>
 </header>
@@ -191,6 +200,7 @@ form{display:grid;gap:12px}label{display:grid;gap:4px;color:var(--grey);font-siz
 </main>
 <footer><span>The Bardwell family album</span><span class="range"></span><button id="leave" class="link">Lock the album on this device</button></footer>
 </div>
+<div id="vol" role="group" aria-label="Sound" hidden></div>
 <div id="tell" role="status" hidden></div>
 <div id="gate" role="dialog" aria-modal="true" aria-label="Family PIN"><h2 class="swash">Bardwell Memories</h2></div>
 <dialog id="add" aria-label="Add photos"></dialog>
@@ -406,7 +416,7 @@ function route(){
   const p=PHOTOS.find(p=>location.hash==='#photo-'+p.id);
   if(!p){if(cur){cur=null;box.hidden=true;$('#page').inert=false;document.documentElement.classList.remove('locked');from?.focus?.({preventScroll:true})}return}
   if(!cur)from=document.activeElement;if(cur!==p)slideIn();cur=p;editing=false;tagging=false;wrong=thanks=false;draft='';const l=sorted(),i=l.indexOf(p),f=full(p);
-  box.replaceChildren(h('div',{class:'stage'},h('button',{class:'shut',onclick:shut},'Back to album'),h('button',{class:'more','data-add':''},'Add photos'),h('img',{class:'soft',src:p.src,alt:f.description||'Family photo',draggable:'false',onload:()=>tags()}),h('div',{class:'tags fresh'}),h('div',{class:'hint',role:'status'}),
+  box.replaceChildren(h('div',{class:'stage'},h('button',{class:'shut',onclick:shut},'Back to album'),h('div',{class:'more2'},h('button',{class:'snd'+(loud?'':' off'),'data-sound':'','aria-haspopup':'true','aria-expanded':'false','aria-label':loud?'Sound, on':'Sound, off'},'Sound',sndIcon()),h('button',{class:'more','data-add':''},'Add photos')),h('img',{class:'soft',src:p.src,alt:f.description||'Family photo',draggable:'false',onload:()=>tags()}),h('div',{class:'tags fresh'}),h('div',{class:'hint',role:'status'}),
     h('div',{class:'bar'},h('button',{class:'round','aria-label':'Previous photo',disabled:i===0,onclick:()=>step(-1)},icon('M10.500 2.500 5 8l5.500 5.500')),h('span',{},`${i+1} of ${l.length}`),h('button',{class:'round','aria-label':'Next photo',disabled:i===l.length-1,onclick:()=>step(1)},icon('M5.500 2.500 11 8l-5.500 5.500')),h('span',{class:'sep'}),h('button',{class:'chip',id:'show',onclick:()=>{mem.hide=!mem.hide;save();tags()}}),h('button',{class:'chip',id:'tag',onclick:()=>{if(tagging){tagging=false;tags()}else box.named(()=>{tagging=true;side()})}}))),
     h('div',{class:'side'},...details(p).flat().filter(Boolean)));
   box.hidden=false;box.scrollTop=0;$('#page').inert=true;document.documentElement.classList.add('locked');$('.shut').focus({preventScroll:true});
@@ -506,35 +516,52 @@ function openAdd(when){
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-add]');if(b)openAdd(b.dataset.add)});
 
 /* ---------- sound: a film projector, made in the browser ---------- */
-let ac,gain,loud=false;
-function sound(on){loud=on;$('#sound').textContent=on?'Sound on':'Sound off';$('#sound').setAttribute('aria-pressed',on);
+let ac,gain,master,loud=false;
+// one volume for everything, remembered on this device. The middle of the slider is the level the album was mixed at.
+const VK='bardwell-memories-volume';let vol=50,hush=false;try{const v=JSON.parse(localStorage.getItem(VK));if(v){vol=Math.min(100,Math.max(0,+v.vol));hush=!!v.hush}if(isNaN(vol))vol=50}catch{}
+const loudness=()=>(vol/50)**1.6,remember=()=>{try{localStorage.setItem(VK,JSON.stringify({vol,hush}))}catch{}};
+function sound(on){loud=on;showSound();
   try{
-    if(on&&!ac){ac=new(window.AudioContext||webkitAudioContext)();const sr=ac.sampleRate,b=ac.createBuffer(1,sr*2,sr),d=b.getChannelData(0);let lp=0;
+    if(on&&!ac){ac=new(window.AudioContext||webkitAudioContext)();master=ac.createGain();master.gain.value=loudness();master.connect(ac.destination);const sr=ac.sampleRate,b=ac.createBuffer(1,sr*2,sr),d=b.getChannelData(0);let lp=0;
       for(let i=0;i<d.length;i++){const t=i/sr,ph=(t*18)%1,k=Math.floor(t*18),n=Math.random()*2-1; // 18 frames a second: claw, softer return, motor hum
         const click=Math.exp(-ph*26)*(.75+.25*Math.sin(k*2.1)),back=ph>.46?Math.exp(-(ph-.46)*34)*.42:0;lp+=(n-lp)*.35;
         d[i]=lp*(click+back)*.8+Math.sin(6.2832*54*t)*.07+Math.sin(6.2832*108*t)*.03+n*.012}
       const s=ac.createBufferSource(),f=ac.createBiquadFilter();gain=ac.createGain();s.buffer=b;s.loop=true;f.type='peaking';f.frequency.value=2100;f.gain.value=7;gain.gain.value=0;
-      s.playbackRate.value=.4;s.playbackRate.linearRampToValueAtTime(1,ac.currentTime+1.1);s.connect(f).connect(gain).connect(ac.destination);s.start()}
+      s.playbackRate.value=.4;s.playbackRate.linearRampToValueAtTime(1,ac.currentTime+1.1);s.connect(f).connect(gain).connect(master);s.start()}
     if(ac){ac.resume();if(on)startMusic();level()}
   }catch{}}
-// The projector plays on the reel. Going into the album stops it and the piano takes over.
+// The projector plays on the reel. In the album it drops to 5%, barely there under the piano.
 let piano,going=0;
 const inside=()=>!!cur||scrollY>innerHeight*.35||performance.now()<going;
 function level(){if(!ac)return;const i=inside(),t=ac.currentTime;
-  gain.gain.setTargetAtTime(loud&&!i?.38:0,t,i?.12:.5);piano?.gain.setTargetAtTime(loud&&i?.2:0,t,i?1.8:.4)}
+  gain.gain.setTargetAtTime(!loud?0:i?.019:.38,t,i?.35:.5);piano?.gain.setTargetAtTime(loud&&i?.2:0,t,i?1.8:.4)}
 /* a photo dropping into place, like a slide in a projector: two soft ticks. Silent when sound is off. */
 let tick,lastTick=0;
 function slideIn(){if(!ac||!loud||ac.state!=='running'||performance.now()-lastTick<90)return;lastTick=performance.now();
   if(!tick){const sr=ac.sampleRate,d=(tick=ac.createBuffer(1,sr*.16|0,sr)).getChannelData(0);let lp=0;
     for(let i=0;i<d.length;i++){const t=i/sr,n=Math.random()*2-1,u=t-.062;lp+=(n-lp)*.22;d[i]=lp*(Math.exp(-t*170)*.8+(u>0?Math.exp(-u*120)*.5:0))+Math.sin(6.2832*150*t)*Math.exp(-t*60)*.22*Math.min(1,t*900)}}
-  const s=ac.createBufferSource(),g=ac.createGain();s.buffer=tick;s.playbackRate.value=.94+Math.random()*.12;g.gain.value=.16;s.connect(g).connect(ac.destination);s.start()}
+  const s=ac.createBufferSource(),g=ac.createGain();s.buffer=tick;s.playbackRate.value=.94+Math.random()*.12;g.gain.value=.16;s.connect(g).connect(master);s.start()}
 const goIn=()=>{going=performance.now()+1400;level();setTimeout(level,1450)};
 
 /* ---------- music: film/music.mp3, an original slow piano piece ---------- */
-async function startMusic(){if(piano)return;piano=ac.createGain();piano.gain.value=0;const soft=ac.createBiquadFilter();soft.type='lowpass';soft.frequency.value=1500;soft.Q.value=.3;piano.connect(soft).connect(ac.destination); // a room away
+async function startMusic(){if(piano)return;piano=ac.createGain();piano.gain.value=0;const soft=ac.createBiquadFilter();soft.type='lowpass';soft.frequency.value=1500;soft.Q.value=.3;piano.connect(soft).connect(master); // a room away
  
   try{const b=await ac.decodeAudioData(await(await fetch('film/music.mp3')).arrayBuffer()),s=ac.createBufferSource();s.buffer=b;s.loop=true;s.connect(piano);s.start();piano.ready=true}catch{}level()}
-$('#sound').onclick=()=>sound(!loud);addEventListener('hashchange',level);
+/* the Sound menu: a slider, and an off switch under it */
+const sndIcon=()=>icon('M4 6l4 4 4-4');
+function showSound(){document.querySelectorAll('[data-sound]').forEach(b=>{b.classList.toggle('off',!loud);b.setAttribute('aria-label',loud?'Sound, on':'Sound, off')});const t=$('#vol .solid');if(t)t.textContent=loud?'Turn sound off':'Turn sound on'}
+const volBox=$('#vol');let volFrom=null;
+function closeVol(){if(volBox.hidden)return;volBox.hidden=true;volFrom?.setAttribute('aria-expanded','false');volFrom=null}
+function openVol(b){
+  if(!loud){hush=false;remember();sound(true)}
+  const sl=h('input',{type:'range',min:0,max:100,value:vol,'aria-label':'Volume'}),paint=()=>sl.style.setProperty('--v',vol+'%');paint();
+  sl.oninput=()=>{vol=+sl.value;paint();remember();if(!loud){hush=false;remember();sound(true)}master?.gain.setTargetAtTime(loudness(),ac.currentTime,.03)};
+  volBox.replaceChildren(h('div',{class:'lv'},h('span',{},'Quieter'),h('span',{},'Louder')),sl,h('button',{class:'solid',onclick:()=>{hush=loud;remember();sound(!loud);if(!loud)closeVol()}},''));
+  volBox.hidden=false;volFrom=b;b.setAttribute('aria-expanded','true');showSound();
+  const q=b.getBoundingClientRect(),w=volBox.offsetWidth;volBox.style.top=q.bottom+6+'px';volBox.style.left=Math.max(10,Math.min(innerWidth-w-10,q.left))+'px';sl.focus({preventScroll:true})}
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-sound]');if(b){volFrom===b?closeVol():(closeVol(),openVol(b));return}if(!e.target.closest?.('#vol'))closeVol()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!volBox.hidden){e.stopPropagation();const b=volFrom;closeVol();b?.focus()}},true);
+addEventListener('hashchange',closeVol);showSound();addEventListener('hashchange',level);
 document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():ac.resume()});
 
 /* ---------- the reel ---------- */
@@ -584,7 +611,7 @@ function loop(t){requestAnimationFrame(loop);if(!seen||cur||document.hidden)retu
   const f=frames[mod(Math.round(pos),frames.length)],s=!rolling||t-startAt<2700&&!calm?'':f.p?[full(f.p).description.replace(/\.$/,''),full(f.p).date.slice(0,4)+(unsure(f.p).includes('date')?'?':'')].filter(Boolean).join(', '):f.name;
   if(s!==shown){shown=s;$('#name').textContent=s}
 }
-function roll(){if(rolling)return;rolling=true;document.body.classList.add('rolling');startAt=touched=performance.now();sound(true)}
+function roll(){if(rolling)return;rolling=true;document.body.classList.add('rolling');startAt=touched=performance.now();if(!hush)sound(true)}
 const slide=d=>{if(!rolling)return roll();want=Math.round(want)+d;touched=performance.now()};
 $('#roll').onclick=roll;$('#down').onclick=goIn;document.querySelectorAll('header nav a').forEach(a=>a.onclick=goIn);
 cv.onpointerdown=e=>{hold={x:e.clientX,p:pos,far:0};cv.setPointerCapture(e.pointerId)};
