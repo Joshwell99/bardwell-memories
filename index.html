@@ -268,7 +268,7 @@ body[data-page] header::before{opacity:1}
     <div class="grid"></div>
   </section>
 </main>
-<footer><span>The Bardwell family album</span><span class="range"></span><a class="link" href="#about">About this album</a><button id="leave" class="link">Lock the album on this device</button></footer>
+<footer><span>The Bardwell family album</span><span class="range"></span><a class="link" href="#about">About this album</a><button id="leave" class="link">Lock the album</button></footer>
 </div>
 <div id="vol" role="group" aria-label="Sound" hidden></div>
 <div id="tell" role="status" hidden></div>
@@ -680,7 +680,7 @@ async function sync(first){
   if(newPhotos||newNotes||newTales||first||stale)fresh();
   if(cur&&!PHOTOS.includes(cur))shut();else if(!cur&&!first)route()}
 const every=setInterval(async()=>{if(!live||document.hidden)return;try{await sync();await send();if(stale&&!busy())fresh()}catch(e){trouble(e)}},12000);
-document.addEventListener('visibilitychange',()=>{if(live&&!document.hidden)sync().catch(trouble)});
+const opened=Date.now();document.addEventListener('visibilitychange',()=>{if(!live||document.hidden)return;if(Date.now()-opened>18e6&&!making&&!draft)return location.reload();sync().catch(trouble)}); // picture links last 6 hours
 
 /* ---------- moving what was only on this computer into the shared album ---------- */
 const mineOnly=()=>new Promise(ok=>{const r=indexedDB.open('bardwell-memories',1);r.onupgradeneeded=()=>r.result.createObjectStore('photos',{keyPath:'id'});r.onerror=()=>ok([]);r.onsuccess=()=>{const q=r.result.transaction('photos').objectStore('photos').getAll();q.onsuccess=()=>ok(q.result);q.onerror=()=>ok([])}});
